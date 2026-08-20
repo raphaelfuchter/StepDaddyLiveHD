@@ -1,4 +1,23 @@
 services:
+  wireguard:
+    image: lscr.io/linuxserver/wireguard:latest
+    container_name: step-daddy-live-hd-wireguard
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    volumes:
+      - ./wireguard/wg_confs:/config/wg_confs
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    ports:
+      - "${PORT}:${PORT}"
+    restart: always
+
   step-daddy-live-hd:
     build:
       context: .
@@ -16,8 +35,9 @@ services:
       - PROXY_CONTENT=${PROXY_CONTENT}
       - SOCKS5=${SOCKS5}
       - BACKEND_PORT=${BACKEND_PORT}
-    ports:
-      - "${PORT}:${PORT}"
+    network_mode: "service:wireguard"
+    depends_on:
+      - wireguard
     restart: always
     env_file:
       - .env
