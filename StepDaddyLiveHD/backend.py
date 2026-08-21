@@ -1,5 +1,6 @@
 import os
 import asyncio
+import logging
 # import httpx
 from StepDaddyLiveHD.step_daddy import StepDaddy, Channel
 from fastapi import Response, status, FastAPI
@@ -8,6 +9,8 @@ from .utils import urlsafe_base64_decode
 from urllib.parse import quote, urlparse
 import random
 import curl_cffi.requests
+
+logger = logging.getLogger(__name__)
 
 fastapi_app = FastAPI()
 step_daddy = StepDaddy()
@@ -91,6 +94,13 @@ async def update_channels():
             await asyncio.sleep(random.randint(1700, 2000))
         except asyncio.CancelledError:
             continue
+        except Exception as e:
+            # Falha transitória (ex.: DNS/rede instável logo no boot do
+            # túnel VPN) não pode matar este loop para sempre — sem isso,
+            # um único erro deixa a lista de canais vazia até reiniciar o
+            # container manualmente.
+            logger.error(f"Falha ao atualizar canais, tentando de novo em 30s: {e}")
+            await asyncio.sleep(30)
 
 
 def get_channels():
