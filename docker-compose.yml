@@ -35,9 +35,11 @@ services:
       - PROXY_CONTENT=${PROXY_CONTENT}
       - SOCKS5=${SOCKS5}
       - BACKEND_PORT=${BACKEND_PORT}
+      - CDP_HOST=${CDP_HOST}
     network_mode: "service:wireguard"
     depends_on:
       - wireguard
+      - cloakbrowser
     restart: always
     env_file:
       - .env
@@ -46,3 +48,14 @@ services:
       test: curl -f http://127.0.0.1:3535/playlist || exit 1
       interval: 60s
       retries: 3
+
+  # Shares the wireguard netns so the browser hits DLHD from the same VPN exit
+  # IP as the app; reached via CDP_HOST=http://127.0.0.1:9222
+  cloakbrowser:
+    image: cloakhq/cloakbrowser
+    command: cloakserve
+    network_mode: "service:wireguard"
+    depends_on:
+      - wireguard
+    restart: unless-stopped
+    container_name: cloakbrowser
