@@ -1,7 +1,6 @@
 import os
 import asyncio
 import logging
-# import httpx
 from StepDaddyLiveHD.step_daddy import StepDaddy, Channel
 from fastapi import Response, status, FastAPI
 from fastapi.responses import JSONResponse, StreamingResponse, FileResponse
@@ -42,7 +41,6 @@ async def key(url: str, host: str):
     except Exception as e:
         return JSONResponse(content={"error": str(e)}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-
 @fastapi_app.get("/content/{path}/{host}")
 async def content(path: str, host: str):
     try:
@@ -55,27 +53,15 @@ async def content(path: str, host: str):
                 return JSONResponse(
                     content={
                         "error": f"Upstream status code: {response.status_code}",
+                        "url": f"{response.url}",
                         "details": f"{response.text[:200]}"
                     },
                     status_code=response.status_code
                 )
-
             async def proxy_stream():
                 async for chunk in response.aiter_content(chunk_size=1024*1024):
                     yield chunk
             return StreamingResponse(proxy_stream(), media_type="application/octet-stream")
-    except curl_cffi.requests.exceptions.HTTPError as e:
-        # If we catch a specific httpx error, we can often extract the correct status code
-        # from the exception object itself.
-        status_code = getattr(e.response, 'status_code',
-                              status.HTTP_503_SERVICE_UNAVAILABLE)
-        return JSONResponse(
-            content={
-                "error": f"Failed to connect or stream from upstream source.",
-                "details": str(e)
-            },
-            status_code=status_code
-        )
     except Exception as e:
         return JSONResponse(
             content={
@@ -89,7 +75,6 @@ async def content(path: str, host: str):
 async def update_channels():
     while True:
         try:
-            # await step_daddy.resolve_base_url()
             await step_daddy.load_channels()
             await asyncio.sleep(random.randint(1700, 2000))
         except asyncio.CancelledError:
@@ -132,14 +117,11 @@ async def logo(logo: str):
         return FileResponse(f"./logo-cache/{file}")
     try:
         response = await step_daddy._session.get(url, headers=step_daddy._headers())
-
         if response.status_code == 200:
             with open(f"./logo-cache/{file}", "wb") as f:
                 f.write(response.content)
             return FileResponse(f"./logo-cache/{file}")
         else:
             return JSONResponse(content={"error": "Logo not found"}, status_code=status.HTTP_404_NOT_FOUND)
-   # except httpx.ConnectTimeout:
-   #    return JSONResponse(content={"error": "Request timed out"}, status_code=status.HTTP_504_GATEWAY_TIMEOUT)
     except Exception as e:
         return JSONResponse(content={"error": str(e)}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
