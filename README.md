@@ -1,6 +1,7 @@
 # 🎉 Status
 ✅ Working fine. Report any issues.
 
+> ⚠️ **Important:** Latest DLHD backend changes require solving cloudflare turnstile non-interactive challenge before issueing playlist auth ticket. This is achieved using cloakbrowser sidecar container. Make sure to update `.env` and `docker-compose.yml` with latest changes before pulling the new container image.
 ---
 
 # StepDaddyLiveHD 🚀
@@ -37,7 +38,7 @@ A self-hosted IPTV proxy built with [Reflex](https://reflex.dev), enabling you t
 
 To update the container when there are new commits to repo:
 1. Navigate into project directory
-2. Stop the running running application by
+2. Stop the running application by
    ```bash
    docker compose down
    ```
